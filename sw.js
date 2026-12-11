@@ -1,5 +1,5 @@
 // Кеш для роботи без інтернету (фрази, слова, озвучування працюють офлайн)
-const CACHE = 'aac-v10';
+const CACHE = 'aac-v11';
 const FILES = ['./', './index.html', './style.css', './data.js', './app.js', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {

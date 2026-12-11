@@ -40,12 +40,16 @@ function applyUI() {
 // Зменшує шрифт від max до min, поки текст не влізе в рамку цілими словами
 function fit(box, max, min = 16) {
   if (!box.offsetParent) return; // схований — нема що міряти
+  box.style.overflowWrap = 'normal'; // спершу пробуємо вмістити цілими словами
+  const over = () => box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1;
   let size = max;
   box.style.fontSize = size + 'px';
-  while (size > min && (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1)) {
+  while (size > min && over()) {
     size -= 2;
     box.style.fontSize = size + 'px';
   }
+  // Дуже довге слово не влазить навіть на мінімальному розмірі — дозволяємо перенос
+  if (box.scrollWidth > box.clientWidth + 1) box.style.overflowWrap = 'anywhere';
 }
 const scale = () => state.scale;
 const fitSentence = () => fit($('#sentence'), Math.round(28 * scale()), 18);
