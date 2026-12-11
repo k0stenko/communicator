@@ -164,17 +164,25 @@ function renderListen(main) {
   const canMic = SR && window.isSecureContext;
   const wrap = el('div', { className: 'listen' });
   const big = el('div', { className: 'big' });
+  const note = el('div', { className: 'note', hidden: true });
+  const say = (msg) => { note.textContent = msg; note.hidden = !msg; };
   let finalText = '';
+  let typing = '';
+  // Показуємо останні рядки; те, що ще розпізнається або набирається, — сірим
   const paint = (interim = '') => {
     big.textContent = finalText.split('\n').slice(-4).join('\n');
-    if (interim) big.append(el('span', { className: 'interim', textContent: (finalText ? '\n' : '') + interim }));
-    if (!finalText && !interim) big.append(el('span', { className: 'interim', textContent: t('listenHint') }));
+    const live = [interim, typing].filter(Boolean).join(' ');
+    if (live) big.append(el('span', { className: 'interim', textContent: (finalText ? '\n' : '') + live }));
+    if (!finalText && !live) big.append(el('span', { className: 'hint', textContent: t('listenHint') }));
+    big.scrollTop = big.scrollHeight;
   };
+  const addLine = (s) => { s = s.trim(); if (s) finalText += (finalText ? '\n' : '') + s; };
 
   const micBtn = el('button', { className: 'act mic', textContent: t('mic') });
   const micOff = () => { stopListening(); micBtn.textContent = t('mic'); micBtn.classList.remove('on'); };
   micBtn.onclick = () => {
     if (rec) return micOff();
+    say('');
     rec = new SR();
     rec.lang = LANGS[state.out].bcp;
     rec.continuous = true;
@@ -183,12 +191,16 @@ function renderListen(main) {
       let interim = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const r = e.results[i];
-        if (r.isFinal) finalText += (finalText ? '\n' : '') + r[0].transcript.trim();
+        if (r.isFinal) addLine(r[0].transcript);
         else interim += r[0].transcript;
       }
       paint(interim);
     };
-    rec.onerror = (e) => { big.textContent = t('micErr') + e.error; };
+    rec.onerror = (e) => {
+      if (e.error === 'no-speech' || e.error === 'aborted') return; // звичайна пауза — продовжуємо слухати
+      micOff(); // інакше зупиняємось, щоб не перезапускатись по колу
+      say(['not-allowed', 'service-not-allowed'].includes(e.error) ? t('micDenied') : t('micErr') + e.error);
+    };
     // Android часто зупиняє розпізнавання після паузи — перезапускаємо
     rec.onend = () => { if (rec) try { rec.start(); } catch (_) {} };
     rec.start();
@@ -196,18 +208,22 @@ function renderListen(main) {
     micBtn.classList.add('on');
   };
 
-  const langSel = el('select', {}, ORDER.map((l) => el('option', { value: l, textContent: LANGS[l].name, selected: l === state.out })));
+  const langSel = el('select', { className: 'langSel', title: t('partnerLang') },
+    ORDER.map((l) => el('option', { value: l, textContent: '🗣️ ' + LANGS[l].name, selected: l === state.out })));
   langSel.onchange = () => { state.out = langSel.value; save(); applyUI(); micOff(); };
 
-  const ta = el('textarea', { rows: 2, placeholder: t('writeHere') });
-  ta.oninput = () => { finalText = ta.value; paint(); };
-  const clearBtn = el('button', { className: 'act', textContent: t('clear'), onclick: () => { finalText = ''; ta.value = ''; paint(); } });
+  // Звичайне поле внизу: що набирають — одразу видно великим, Enter / ➤ переносить у текст
+  const input = el('input', { type: 'text', placeholder: t('writeHere'), enterKeyHint: 'send', autocomplete: 'off' });
+  const commit = () => { addLine(input.value); input.value = ''; typing = ''; paint(); };
+  input.oninput = () => { typing = input.value; paint(); };
+  input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } };
+  const send = el('button', { className: 'act primary', textContent: '➤', onclick: commit });
+  const clearBtn = el('button', { className: 'act', textContent: t('clear'), onclick: () => { finalText = ''; typing = ''; input.value = ''; paint(); } });
 
-  wrap.append(el('div', { className: 'row' }, el('span', { textContent: t('partnerLang') }), langSel));
-  if (!SR) wrap.append(el('div', { className: 'note', textContent: t('noSR') }));
-  else if (!window.isSecureContext) wrap.append(el('div', { className: 'note', textContent: t('noHttps') }));
-  wrap.append(el('div', { className: 'row' }, canMic ? micBtn : '', clearBtn));
-  wrap.append(big, ta);
+  wrap.append(el('div', { className: 'row' }, canMic ? micBtn : '', clearBtn, langSel));
+  if (!SR) say(t('noSR'));
+  else if (!window.isSecureContext) say(t('noHttps'));
+  wrap.append(note, big, el('div', { className: 'compose' }, input, send));
   main.append(wrap);
   paint();
 }

@@ -49,12 +49,19 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .yesno .no { background: #c0392b; }
 .yesno .dunno { background: #7f8c8d; font-size: calc(30px * var(--s)); padding: 18px; }
 
-/* Слухати */
-.listen .big { font-size: calc(34px * var(--s)); font-weight: 700; line-height: 1.3; background: #fff;
-  border-radius: 14px; padding: 14px; min-height: 30vh; white-space: pre-wrap; }
+/* Слухати: кнопки зверху, великий текст на весь простір, звичайне поле в самому низу */
+#main:has(.listen) { padding: 0; overflow: hidden; display: flex; }
+.listen { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.listen .row { display: flex; gap: 8px; padding: 8px; align-items: center; flex: none; }
+.listen .langSel { margin-left: auto; font-size: 16px; padding: 8px; border-radius: 10px; max-width: 40%; }
+.listen .note { margin: 0 8px 8px; flex: none; }
+.listen .big { flex: 1; min-height: 0; overflow-y: auto; margin: 0 8px; background: #fff; border-radius: 14px; padding: 16px;
+  font-size: calc(52px * var(--s)); font-weight: 800; line-height: 1.2; white-space: pre-wrap; overflow-wrap: anywhere; }
 .listen .interim { color: #888; }
-.listen textarea { width: 100%; font-size: calc(22px * var(--s)); padding: 10px; border-radius: 12px; border: 2px solid #ccd; margin-top: 8px; }
-.listen .row { display: flex; gap: 8px; margin: 8px 0; align-items: center; flex-wrap: wrap; }
+.listen .hint { color: #aaa; font-size: calc(24px * var(--s)); font-weight: 500; }
+.listen .compose { display: flex; gap: 6px; padding: 8px; background: #fff; border-top: 1px solid #ccd; flex: none; margin-top: 8px; }
+.listen .compose input { flex: 1; min-width: 0; font-size: 18px; padding: 10px 12px; border-radius: 10px; border: 1px solid #aab; }
+.listen .compose .act { padding: 8px 16px; }
 .mic { background: #c0392b; color: #fff; }
 .mic.on { animation: pulse 1.2s infinite; }
 @keyframes pulse { 50% { opacity: .6; } }
@@ -71,6 +78,25 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 #tabs button { background: none; padding: 8px 2px; font-size: 22px; display: flex; flex-direction: column; align-items: center; }
 #tabs span { font-size: 12px; margin-top: 2px; }
 #tabs .on { color: var(--blue); background: #e3e8ef; font-weight: 700; }
+
+/* Ландшафт: низький екран — компактніше зверху, більше колонок */
+@media (orientation: landscape) and (max-height: 600px) {
+  #bar { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 6px; }
+  #bar[hidden] { display: none; }
+  #sentence { min-height: 0; max-height: 22vh; font-size: calc(24px * var(--s)); }
+  #barBtns { margin-top: 0; grid-template-columns: auto auto auto auto; }
+  #barBtns .act { padding: 8px 12px; }
+  #langBadge { position: static; grid-column: 1; grid-row: 1; justify-self: start; display: none; }
+  .phrases { grid-template-columns: 1fr 1fr; }
+  .phrase { padding: 10px 12px; min-height: 0; font-size: calc(20px * var(--s)); }
+  .yesno { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto; min-height: 0; height: 100%; }
+  .yesno .dunno { grid-column: 1 / -1; padding: 10px; }
+  #tabs button { flex-direction: row; justify-content: center; gap: 6px; padding: 4px; font-size: 18px; }
+  #tabs span { margin-top: 0; font-size: 13px; }
+  .listen .big { font-size: calc(44px * var(--s)); }
+  #ovText { font-size: calc(56px * var(--s)); }
+  #ovBtns { left: auto; width: 50%; }
+}
 
 /* Великий показ */
 #overlay { position: fixed; inset: 0; background: #fff; z-index: 10; display: flex; flex-direction: column;
