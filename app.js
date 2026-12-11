@@ -28,8 +28,8 @@ function applyUI() {
   document.querySelectorAll('[data-ui]').forEach((n) => { n.textContent = t(n.dataset.ui); });
   $('#btnSpeak').textContent = t('speak');
   $('#btnShow').textContent = t('show');
-  $('#btnBack').textContent = t('back');
-  $('#btnClear').textContent = t('clearAll');
+  // $('#btnBack').textContent = t('back'); // Стерти слово — тимчасово вимкнено
+  $('#btnClear').ariaLabel = t('clearAll');
   $('#ovSpeak').textContent = t('speak');
   $('#ovRotate').textContent = t('rotate');
   $('#ovClose').textContent = t('close');
@@ -45,7 +45,7 @@ function textOf(lang) {
 function renderSentence() {
   const box = $('#sentence');
   box.innerHTML = '';
-  $('#btnBack').disabled = $('#btnClear').disabled = !sentence.length;
+  $('#btnClear').disabled = !sentence.length;
   if (!sentence.length) {
     box.append(el('span', { className: 'placeholder', textContent: t('placeholder') }));
     return;
@@ -86,7 +86,7 @@ $('#ovSpeak').onclick = () => speak($('#ovText').textContent);
 // ---------- Кнопки рядка ----------
 $('#btnSpeak').onclick = () => speak(textOf(state.out));
 $('#btnShow').onclick = () => show(textOf(state.out), bilingual() ? textOf(state.me) : '');
-$('#btnBack').onclick = () => { sentence.pop(); refresh(); };
+// $('#btnBack').onclick = () => { sentence.pop(); refresh(); }; // Стерти слово — тимчасово вимкнено
 $('#btnClear').onclick = () => { sentence = []; refresh(); };
 $('#langBadge').onclick = () => { state.tab = 'settings'; save(); renderTab(); };
 

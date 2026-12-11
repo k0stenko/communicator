@@ -14,11 +14,11 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
   font-size: calc(28px * var(--s)); font-weight: 700; line-height: 1.25; padding: 4px 6px; }
 #sentence .placeholder { color: #999; font-weight: 400; font-size: calc(20px * var(--s)); }
 #sentence .sub { display: block; color: #555; font-weight: 500; font-size: calc(18px * var(--s)); margin-top: 4px; }
-#barBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+#barBtns { display: grid; grid-template-columns: 2fr 2fr 1fr; gap: 6px; margin-top: 6px; }
 .act { background: #e3e8ef; border-radius: 12px; padding: 12px 6px; font-size: calc(18px * var(--s)); font-weight: 700; }
 .act.primary { background: var(--blue); color: #fff; }
 .act:disabled { opacity: .35; }
-#btnBack, #btnClear { padding: 8px 6px; font-size: calc(15px * var(--s)); font-weight: 600; }
+#btnClear { font-size: calc(22px * var(--s)); font-weight: 900; }
 .act:active { filter: brightness(.85); }
 
 /* Основна частина */
@@ -86,7 +86,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
   #bar { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 6px; }
   #bar[hidden] { display: none; }
   #sentence { min-height: 0; max-height: 22vh; font-size: calc(24px * var(--s)); }
-  #barBtns { margin-top: 0; grid-template-columns: auto auto auto auto; }
+  #barBtns { margin-top: 0; grid-template-columns: auto auto auto; }
   #barBtns .act { padding: 8px 12px; }
   #langBadge { position: static; grid-column: 1; grid-row: 1; justify-self: start; display: none; }
   .phrases { grid-template-columns: 1fr 1fr; }
