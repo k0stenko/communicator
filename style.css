@@ -54,13 +54,14 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 /* Слухати: кнопки зверху, великий текст на весь простір, звичайне поле в самому низу */
 #main:has(.listen) { padding: 0; overflow: hidden; display: flex; }
 .listen { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.listen .row { display: flex; gap: 8px; padding: 8px; align-items: center; flex: none; }
-.listen .langSel { margin-left: auto; font-size: 16px; padding: 8px; border-radius: 10px; max-width: 40%; }
+.listen .row { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; align-items: stretch; flex: none; }
+.listen .row .act { flex: 1 1 auto; white-space: nowrap; }
+.listen .langSel { flex: 1 1 130px; font-size: 16px; padding: 8px; border-radius: 10px; }
 .listen .note { margin: 0 8px 8px; flex: none; }
 .listen .big { flex: 1; min-height: 0; overflow-y: auto; margin: 0 8px; background: #fff; border-radius: 14px; padding: 16px;
   font-weight: 800; line-height: 1.2; white-space: pre-wrap; }
 .listen .interim { color: #888; }
-.listen .hint { color: #aaa; font-size: min(calc(24px * var(--s)), 28px); font-weight: 500; }
+.listen .hint { display: block; line-height: 1.3; color: #aaa; font-size: min(calc(24px * var(--s)), 28px); font-weight: 500; }
 .listen .compose { display: flex; gap: 6px; padding: 8px; background: #fff; border-top: 1px solid #ccd; flex: none; margin-top: 8px; }
 .listen .compose input { flex: 1; min-width: 0; font-size: 18px; padding: 10px 12px; border-radius: 10px; border: 1px solid #aab; }
 .listen .compose .act { padding: 8px 16px; }
@@ -107,5 +108,5 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
   font-weight: 900; line-height: 1.15; text-align: center; }
 #ovSub { flex: none; font-size: min(calc(22px * var(--s)), 30px); color: #666; text-align: center; }
 #ovSub:empty { display: none; }
-#ovBtns { flex: none; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-#ovBtns .act { font-size: 16px; padding: 14px 4px; }
+#ovBtns { flex: none; display: flex; flex-wrap: wrap; gap: 8px; }
+#ovBtns .act { flex: 1 1 auto; white-space: nowrap; padding: 14px 12px; }
