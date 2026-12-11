@@ -28,6 +28,9 @@ function applyUI() {
   document.querySelectorAll('[data-ui]').forEach((n) => { n.textContent = t(n.dataset.ui); });
   $('#btnSpeak').textContent = t('speak');
   $('#btnShow').textContent = t('show');
+  $('#btnBack').textContent = t('back');
+  $('#btnClear').textContent = t('clearAll');
+  $('#ovSpeak').textContent = t('speak');
   $('#ovRotate').textContent = t('rotate');
   $('#ovClose').textContent = t('close');
   $('#langBadge').textContent = `${LANGS[state.me].short} → ${LANGS[state.out].short}`;
@@ -42,6 +45,7 @@ function textOf(lang) {
 function renderSentence() {
   const box = $('#sentence');
   box.innerHTML = '';
+  $('#btnBack').disabled = $('#btnClear').disabled = !sentence.length;
   if (!sentence.length) {
     box.append(el('span', { className: 'placeholder', textContent: t('placeholder') }));
     return;
@@ -105,7 +109,7 @@ function renderTab() {
 function renderPhrases(main) {
   const cat = PHRASES.find((c) => c.id === state.cat) || PHRASES[0];
   main.append(el('div', { className: 'chips' }, PHRASES.map((c) =>
-    el('button', { className: 'chip' + (c === cat ? ' on' : ''), textContent: `${c.icon} ${title(c.title)}`,
+    el('button', { className: 'chip' + (c === cat ? ' on' : ''), textContent: title(c.title),
       onclick: () => { state.cat = c.id; save(); renderTab(); } }))));
   main.append(el('div', { className: 'phrases' }, cat.items.map((row) => {
     const item = toItem(row);
@@ -209,7 +213,7 @@ function renderListen(main) {
   };
 
   const langSel = el('select', { className: 'langSel', title: t('partnerLang') },
-    ORDER.map((l) => el('option', { value: l, textContent: '🗣️ ' + LANGS[l].name, selected: l === state.out })));
+    ORDER.map((l) => el('option', { value: l, textContent: LANGS[l].name, selected: l === state.out })));
   langSel.onchange = () => { state.out = langSel.value; save(); applyUI(); micOff(); };
 
   // Звичайне поле внизу: що набирають — одразу видно великим, Enter / ➤ переносить у текст
@@ -217,7 +221,7 @@ function renderListen(main) {
   const commit = () => { addLine(input.value); input.value = ''; typing = ''; paint(); };
   input.oninput = () => { typing = input.value; paint(); };
   input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } };
-  const send = el('button', { className: 'act primary', textContent: '➤', onclick: commit });
+  const send = el('button', { className: 'act primary', textContent: t('send'), onclick: commit });
   const clearBtn = el('button', { className: 'act', textContent: t('clear'), onclick: () => { finalText = ''; typing = ''; input.value = ''; paint(); } });
 
   wrap.append(el('div', { className: 'row' }, canMic ? micBtn : '', clearBtn, langSel));
@@ -250,8 +254,8 @@ function renderSettings(main) {
   rate.oninput = () => { state.rate = +rate.value; save(); };
 
   main.append(el('div', { className: 'settings' },
-    el('label', {}, '🧑 ' + t('meLang'), meSel),
-    el('label', {}, '🗣️ ' + t('outLang'), outSel, el('small', { textContent: t('outHint') }), voiceInfo),
+    el('label', {}, t('meLang'), meSel),
+    el('label', {}, t('outLang'), outSel, el('small', { textContent: t('outHint') }), voiceInfo),
     el('label', {}, t('size'), size),
     el('label', {}, t('rate'), rate),
     el('button', { className: 'act primary', style: 'width:100%', textContent: t('test'),
