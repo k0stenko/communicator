@@ -26,11 +26,16 @@ document.documentElement.style.setProperty('--s', state.scale);
 function applyUI() {
   document.documentElement.lang = state.me;
   document.querySelectorAll('[data-ui]').forEach((n) => { n.textContent = t(n.dataset.ui); });
-  $('#btnSpeak').textContent = t('speak');
-  $('#btnShow').textContent = t('show');
+  // «Сказати» — назва мови, якою телефон говоритиме, написана цією мовою (Italiano, Українська…)
+  $('#btnSpeak').textContent = LANGS[state.out].name;
+  $('#btnSpeak').ariaLabel = t('speak');
+  // «Показати» — око
+  $('#btnShow').textContent = '👁';
+  $('#btnShow').ariaLabel = t('show');
   // $('#btnBack').textContent = t('back'); // Стерти слово — тимчасово вимкнено
   $('#btnClear').ariaLabel = t('clearAll');
-  $('#ovSpeak').textContent = t('speak');
+  $('#ovSpeak').textContent = LANGS[state.out].name;
+  $('#ovSpeak').ariaLabel = t('speak');
   $('#ovRotate').textContent = t('rotate');
   $('#ovClose').textContent = t('close');
   $('#langBadge').textContent = `${LANGS[state.me].short} → ${LANGS[state.out].short}`;
