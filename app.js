@@ -36,6 +36,22 @@ function applyUI() {
   $('#langBadge').textContent = `${LANGS[state.me].short} → ${LANGS[state.out].short}`;
 }
 
+// ---------- Підбір розміру ----------
+// Зменшує шрифт від max до min, поки текст не влізе в рамку цілими словами
+function fit(box, max, min = 16) {
+  if (!box.offsetParent) return; // схований — нема що міряти
+  let size = max;
+  box.style.fontSize = size + 'px';
+  while (size > min && (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1)) {
+    size -= 2;
+    box.style.fontSize = size + 'px';
+  }
+}
+const scale = () => state.scale;
+const fitSentence = () => fit($('#sentence'), Math.round(28 * scale()), 18);
+const fitOverlay = () => { if (!$('#overlay').hidden) fit($('#ovText'), Math.round(innerWidth > innerHeight ? 64 * scale() : 52 * scale()), 20); };
+addEventListener('resize', () => { fitSentence(); fitOverlay(); });
+
 // ---------- Речення ----------
 function textOf(lang) {
   const s = sentence.map((w) => w[lang]).join(' ').replace(/\s+([?!.,])/g, '$1').trim();
@@ -48,10 +64,12 @@ function renderSentence() {
   $('#btnClear').disabled = !sentence.length;
   if (!sentence.length) {
     box.append(el('span', { className: 'placeholder', textContent: t('placeholder') }));
+    fitSentence();
     return;
   }
   box.append(textOf(state.me));
   if (bilingual()) box.append(el('span', { className: 'sub', textContent: `${LANGS[state.out].short}: ${textOf(state.out)}` }));
+  fitSentence();
   box.scrollTop = box.scrollHeight;
 }
 
@@ -78,6 +96,7 @@ function show(text, sub = '') {
   $('#ovText').textContent = text;
   $('#ovSub').textContent = sub;
   $('#overlay').hidden = false;
+  fitOverlay();
 }
 $('#ovClose').onclick = () => { $('#overlay').hidden = true; $('#overlay').classList.remove('rot'); };
 $('#ovRotate').onclick = () => $('#overlay').classList.toggle('rot');
@@ -102,6 +121,7 @@ function renderTab() {
   main.innerHTML = '';
   main.scrollTop = 0;
   $('#bar').hidden = ['yesno', 'listen', 'settings'].includes(state.tab);
+  fitSentence();
   TABS[state.tab](main);
 }
 
@@ -178,6 +198,7 @@ function renderListen(main) {
     const live = [interim, typing].filter(Boolean).join(' ');
     if (live) big.append(el('span', { className: 'interim', textContent: (finalText ? '\n' : '') + live }));
     if (!finalText && !live) big.append(el('span', { className: 'hint', textContent: t('listenHint') }));
+    fit(big, Math.round(52 * scale()), 22); // якомога більше, але цілими словами
     big.scrollTop = big.scrollHeight;
   };
   const addLine = (s) => { s = s.trim(); if (s) finalText += (finalText ? '\n' : '') + s; };
