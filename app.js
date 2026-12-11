@@ -196,12 +196,11 @@ function renderListen(main) {
   const say = (msg) => { note.textContent = msg; note.hidden = !msg; };
   let finalText = '';
   let typing = '';
-  // Показуємо останні рядки; те, що ще розпізнається або набирається, — сірим
+  // Показуємо останні рядки. Набране в полі — одразу чорним; те, що мікрофон ще розпізнає, — сірим
   const paint = (interim = '') => {
-    big.textContent = finalText.split('\n').slice(-4).join('\n');
-    const live = [interim, typing].filter(Boolean).join(' ');
-    if (live) big.append(el('span', { className: 'interim', textContent: (finalText ? '\n' : '') + live }));
-    if (!finalText && !live) big.append(el('span', { className: 'hint', textContent: t('listenHint') }));
+    big.textContent = [...finalText.split('\n').slice(-4), typing].filter(Boolean).join('\n');
+    if (interim) big.append(el('span', { className: 'interim', textContent: (big.textContent ? '\n' : '') + interim }));
+    if (!big.textContent) big.append(el('span', { className: 'hint', textContent: t('listenHint') }));
     fit(big, Math.round(52 * scale()), 22); // якомога більше, але цілими словами
     big.scrollTop = big.scrollHeight;
   };
@@ -241,18 +240,17 @@ function renderListen(main) {
     ORDER.map((l) => el('option', { value: l, textContent: LANGS[l].name, selected: l === state.out })));
   langSel.onchange = () => { state.out = langSel.value; save(); applyUI(); micOff(); };
 
-  // Звичайне поле внизу: що набирають — одразу видно великим, Enter / ➤ переносить у текст
-  const input = el('input', { type: 'text', placeholder: t('writeHere'), enterKeyHint: 'send', autocomplete: 'off' });
+  // Звичайне поле внизу: що набирають — одразу видно великим. Enter (необов'язково) — новий рядок
+  const input = el('input', { type: 'text', placeholder: t('writeHere'), enterKeyHint: 'enter', autocomplete: 'off' });
   const commit = () => { addLine(input.value); input.value = ''; typing = ''; paint(); };
   input.oninput = () => { typing = input.value; paint(); };
   input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } };
-  const send = el('button', { className: 'act primary', textContent: t('send'), onclick: commit });
   const clearBtn = el('button', { className: 'act', textContent: t('clear'), onclick: () => { finalText = ''; typing = ''; input.value = ''; paint(); } });
 
   wrap.append(el('div', { className: 'row' }, canMic ? micBtn : '', clearBtn, langSel));
   if (!SR) say(t('noSR'));
   else if (!window.isSecureContext) say(t('noHttps'));
-  wrap.append(note, big, el('div', { className: 'compose' }, input, send));
+  wrap.append(note, big, el('div', { className: 'compose' }, input));
   main.append(wrap);
   paint();
 }
