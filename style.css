@@ -31,7 +31,12 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
   font-size: calc(24px * var(--s)); font-weight: 700; min-height: 64px; }
 .phrase:active { background: #dfe9f7; }
 
-.group h3 { margin: 12px 4px 6px; font-size: calc(16px * var(--s)); text-transform: uppercase; letter-spacing: .04em; color: #444; }
+.group h3 { margin: 12px 4px 6px; font-size: calc(16px * var(--s)); text-transform: uppercase; letter-spacing: .04em; color: #444;
+  display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+.group .reset { background: #c0392b; color: #fff; border-radius: 10px; width: calc(48px * var(--s)); height: calc(40px * var(--s));
+  font-size: calc(20px * var(--s)); font-weight: 900; }
+.group.picked .grid { grid-template-columns: 1fr; }
+.word.sel { border: 3px solid #1f3a5f; font-size: calc(24px * var(--s)); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(100px * var(--s)), 1fr)); gap: 6px; }
 .word { border-radius: 12px; padding: 14px 4px; min-height: calc(64px * var(--s)); font-size: calc(20px * var(--s));
   font-weight: 700; border: 2px solid rgba(0,0,0,.12); word-break: break-word; }

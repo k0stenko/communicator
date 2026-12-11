@@ -82,8 +82,8 @@ $('#ovSpeak').onclick = () => speak($('#ovText').textContent);
 // ---------- Кнопки рядка ----------
 $('#btnSpeak').onclick = () => speak(textOf(state.out));
 $('#btnShow').onclick = () => show(textOf(state.out), bilingual() ? textOf(state.me) : '');
-$('#btnBack').onclick = () => { sentence.pop(); renderSentence(); };
-$('#btnClear').onclick = () => { sentence = []; renderSentence(); };
+$('#btnBack').onclick = () => { sentence.pop(); refresh(); };
+$('#btnClear').onclick = () => { sentence = []; refresh(); };
 $('#langBadge').onclick = () => { state.tab = 'settings'; save(); renderTab(); };
 
 // ---------- Вкладки ----------
@@ -116,17 +116,31 @@ function renderPhrases(main) {
   main.querySelector('.chip.on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
 }
 
-// Слова: дотик -> додати в кінець речення
+// Слова: в кожній секції обирається одне слово. Після вибору решта слів секції
+// ховається, а ✕ біля заголовка скидає вибір і прибирає слово з речення.
 function renderWords(main) {
   WORDS.forEach((g) => {
-    main.append(el('div', { className: 'group' },
-      el('h3', { textContent: title(g.title) }),
-      el('div', { className: 'grid' }, g.items.map((row) => {
-        const item = toItem(row);
-        return el('button', { className: 'word', textContent: item[state.me], style: `background:${g.color}`,
-          onclick: () => { sentence.push(item); renderSentence(); } });
-      }))));
+    const chosen = sentence.find((w) => w.g === g.id);
+    const head = el('h3', {}, el('span', { textContent: title(g.title) }));
+    if (chosen) head.append(el('button', { className: 'reset', textContent: '✕', ariaLabel: 'reset',
+      onclick: () => { sentence = sentence.filter((w) => w !== chosen); refresh(); } }));
+    const rows = chosen ? [chosen] : g.items.map((row) => ({ ...toItem(row), g: g.id }));
+    main.append(el('div', { className: 'group' + (chosen ? ' picked' : '') }, head,
+      el('div', { className: 'grid' }, rows.map((item) =>
+        el('button', { className: 'word' + (chosen ? ' sel' : ''), textContent: item[state.me], style: `background:${g.color}`,
+          onclick: () => { if (!chosen) { sentence.push(item); refresh(); } } })))));
   });
+}
+
+// Оновити рядок речення і, якщо відкриті «Слова», перемалювати їх без стрибка прокрутки
+function refresh() {
+  renderSentence();
+  if (state.tab !== 'words') return;
+  const main = $('#main');
+  const y = main.scrollTop;
+  main.innerHTML = '';
+  renderWords(main);
+  main.scrollTop = y;
 }
 
 // Так / Ні
