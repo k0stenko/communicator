@@ -1,0 +1,238 @@
+'use strict';
+
+// ---------- Стан ----------
+// me  — мова пацієнта (кнопки, фрази, інтерфейс)
+// out — мова співрозмовника (озвучування, великий показ, розпізнавання)
+const DEFAULTS = { me: 'uk', out: 'uk', scale: 1, rate: 0.9, tab: 'phrases', cat: 'main' };
+const state = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('aac') || '{}'));
+if (!LANGS[state.me]) state.me = 'uk';
+if (!LANGS[state.out]) state.out = state.me;
+delete state.partner; // поле зі старої версії
+const save = () => localStorage.setItem('aac', JSON.stringify(state));
+let sentence = []; // елементи {uk, ru, en, it, pl}
+
+const $ = (s) => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => {
+  const e = Object.assign(document.createElement(tag), props);
+  kids.flat().forEach((k) => e.append(k));
+  return e;
+};
+const t = (key) => UI[state.me][key];
+const title = (arr) => toItem(arr)[state.me];
+const bilingual = () => state.out !== state.me;
+document.documentElement.style.setProperty('--s', state.scale);
+
+// ---------- Тексти інтерфейсу мовою пацієнта ----------
+function applyUI() {
+  document.documentElement.lang = state.me;
+  document.querySelectorAll('[data-ui]').forEach((n) => { n.textContent = t(n.dataset.ui); });
+  $('#btnSpeak').textContent = t('speak');
+  $('#btnShow').textContent = t('show');
+  $('#ovRotate').textContent = t('rotate');
+  $('#ovClose').textContent = t('close');
+  $('#langBadge').textContent = `${LANGS[state.me].short} → ${LANGS[state.out].short}`;
+}
+
+// ---------- Речення ----------
+function textOf(lang) {
+  const s = sentence.map((w) => w[lang]).join(' ').replace(/\s+([?!.,])/g, '$1').trim();
+  return s ? s[0].toUpperCase() + s.slice(1) : '';
+}
+
+function renderSentence() {
+  const box = $('#sentence');
+  box.innerHTML = '';
+  if (!sentence.length) {
+    box.append(el('span', { className: 'placeholder', textContent: t('placeholder') }));
+    return;
+  }
+  box.append(textOf(state.me));
+  if (bilingual()) box.append(el('span', { className: 'sub', textContent: `${LANGS[state.out].short}: ${textOf(state.out)}` }));
+  box.scrollTop = box.scrollHeight;
+}
+
+// ---------- Озвучування ----------
+let voices = [];
+const loadVoices = () => { voices = speechSynthesis.getVoices(); };
+if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+const voicesFor = (lang) => voices.filter((v) => v.lang.replace('_', '-').toLowerCase().startsWith(lang));
+
+function speak(text, lang = state.out) {
+  if (!text || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = LANGS[lang].bcp;
+  const v = voicesFor(lang)[0];
+  if (v) u.voice = v;
+  u.rate = state.rate;
+  speechSynthesis.speak(u);
+}
+
+// ---------- Великий показ ----------
+function show(text, sub = '') {
+  if (!text) return;
+  $('#ovText').textContent = text;
+  $('#ovSub').textContent = sub;
+  $('#overlay').hidden = false;
+}
+$('#ovClose').onclick = () => { $('#overlay').hidden = true; $('#overlay').classList.remove('rot'); };
+$('#ovRotate').onclick = () => $('#overlay').classList.toggle('rot');
+$('#ovSpeak').onclick = () => speak($('#ovText').textContent);
+
+// ---------- Кнопки рядка ----------
+$('#btnSpeak').onclick = () => speak(textOf(state.out));
+$('#btnShow').onclick = () => show(textOf(state.out), bilingual() ? textOf(state.me) : '');
+$('#btnBack').onclick = () => { sentence.pop(); renderSentence(); };
+$('#btnClear').onclick = () => { sentence = []; renderSentence(); };
+$('#langBadge').onclick = () => { state.tab = 'settings'; save(); renderTab(); };
+
+// ---------- Вкладки ----------
+const TABS = { phrases: renderPhrases, words: renderWords, yesno: renderYesNo, listen: renderListen, settings: renderSettings };
+document.querySelectorAll('#tabs button').forEach((b) => {
+  b.onclick = () => { state.tab = b.dataset.tab; save(); renderTab(); };
+});
+function renderTab() {
+  stopListening();
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === state.tab));
+  const main = $('#main');
+  main.innerHTML = '';
+  main.scrollTop = 0;
+  $('#bar').hidden = ['yesno', 'listen', 'settings'].includes(state.tab);
+  TABS[state.tab](main);
+}
+
+// Фрази: дотик -> речення = фраза, одразу озвучити
+function renderPhrases(main) {
+  const cat = PHRASES.find((c) => c.id === state.cat) || PHRASES[0];
+  main.append(el('div', { className: 'chips' }, PHRASES.map((c) =>
+    el('button', { className: 'chip' + (c === cat ? ' on' : ''), textContent: `${c.icon} ${title(c.title)}`,
+      onclick: () => { state.cat = c.id; save(); renderTab(); } }))));
+  main.append(el('div', { className: 'phrases' }, cat.items.map((row) => {
+    const item = toItem(row);
+    return el('button', { className: 'phrase', textContent: item[state.me], onclick: () => {
+      sentence = [item]; renderSentence(); speak(item[state.out]);
+    } });
+  })));
+  main.querySelector('.chip.on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+
+// Слова: дотик -> додати в кінець речення
+function renderWords(main) {
+  WORDS.forEach((g) => {
+    main.append(el('div', { className: 'group' },
+      el('h3', { textContent: title(g.title) }),
+      el('div', { className: 'grid' }, g.items.map((row) => {
+        const item = toItem(row);
+        return el('button', { className: 'word', textContent: item[state.me], style: `background:${g.color}`,
+          onclick: () => { sentence.push(item); renderSentence(); } });
+      }))));
+  });
+}
+
+// Так / Ні
+function renderYesNo(main) {
+  const btn = (cls, row) => {
+    const item = toItem(row);
+    return el('button', { className: cls, textContent: item[state.me].toUpperCase(), onclick: () => {
+      speak(item[state.out]);
+      show(item[state.out].toUpperCase(), bilingual() ? item[state.me] : '');
+    } });
+  };
+  main.append(el('div', { className: 'yesno' }, btn('yes', YES), btn('no', NO), btn('dunno', DUNNO)));
+}
+
+// Слухати: розпізнавання мовлення співрозмовника + поле, де він може написати
+let rec = null;
+function stopListening() { if (rec) { rec.onend = null; rec.stop(); rec = null; } }
+
+function renderListen(main) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const canMic = SR && window.isSecureContext;
+  const wrap = el('div', { className: 'listen' });
+  const big = el('div', { className: 'big' });
+  let finalText = '';
+  const paint = (interim = '') => {
+    big.textContent = finalText.split('\n').slice(-4).join('\n');
+    if (interim) big.append(el('span', { className: 'interim', textContent: (finalText ? '\n' : '') + interim }));
+    if (!finalText && !interim) big.append(el('span', { className: 'interim', textContent: t('listenHint') }));
+  };
+
+  const micBtn = el('button', { className: 'act mic', textContent: t('mic') });
+  const micOff = () => { stopListening(); micBtn.textContent = t('mic'); micBtn.classList.remove('on'); };
+  micBtn.onclick = () => {
+    if (rec) return micOff();
+    rec = new SR();
+    rec.lang = LANGS[state.out].bcp;
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) finalText += (finalText ? '\n' : '') + r[0].transcript.trim();
+        else interim += r[0].transcript;
+      }
+      paint(interim);
+    };
+    rec.onerror = (e) => { big.textContent = t('micErr') + e.error; };
+    // Android часто зупиняє розпізнавання після паузи — перезапускаємо
+    rec.onend = () => { if (rec) try { rec.start(); } catch (_) {} };
+    rec.start();
+    micBtn.textContent = t('stop');
+    micBtn.classList.add('on');
+  };
+
+  const langSel = el('select', {}, ORDER.map((l) => el('option', { value: l, textContent: LANGS[l].name, selected: l === state.out })));
+  langSel.onchange = () => { state.out = langSel.value; save(); applyUI(); micOff(); };
+
+  const ta = el('textarea', { rows: 2, placeholder: t('writeHere') });
+  ta.oninput = () => { finalText = ta.value; paint(); };
+  const clearBtn = el('button', { className: 'act', textContent: t('clear'), onclick: () => { finalText = ''; ta.value = ''; paint(); } });
+
+  wrap.append(el('div', { className: 'row' }, el('span', { textContent: t('partnerLang') }), langSel));
+  if (!SR) wrap.append(el('div', { className: 'note', textContent: t('noSR') }));
+  else if (!window.isSecureContext) wrap.append(el('div', { className: 'note', textContent: t('noHttps') }));
+  wrap.append(el('div', { className: 'row' }, canMic ? micBtn : '', clearBtn));
+  wrap.append(big, ta);
+  main.append(wrap);
+  paint();
+}
+
+// Налаштування
+function renderSettings(main) {
+  const opts = (sel) => ORDER.map((l) => el('option', { value: l, textContent: LANGS[l].name, selected: l === sel }));
+
+  const meSel = el('select', {}, opts(state.me));
+  meSel.onchange = () => { state.me = meSel.value; save(); applyUI(); renderSentence(); renderTab(); };
+
+  const outSel = el('select', {}, opts(state.out));
+  const voiceInfo = el('small');
+  const updVoices = () => {
+    const vs = voicesFor(state.out);
+    voiceInfo.textContent = vs.length ? t('voices') + vs.map((v) => v.name).join(', ') : t('noVoice');
+  };
+  outSel.onchange = () => { state.out = outSel.value; save(); applyUI(); updVoices(); renderSentence(); };
+
+  const size = el('input', { type: 'range', min: 0.8, max: 1.8, step: 0.1, value: state.scale });
+  size.oninput = () => { state.scale = +size.value; save(); document.documentElement.style.setProperty('--s', state.scale); };
+
+  const rate = el('input', { type: 'range', min: 0.5, max: 1.3, step: 0.1, value: state.rate });
+  rate.oninput = () => { state.rate = +rate.value; save(); };
+
+  main.append(el('div', { className: 'settings' },
+    el('label', {}, '🧑 ' + t('meLang'), meSel),
+    el('label', {}, '🗣️ ' + t('outLang'), outSel, el('small', { textContent: t('outHint') }), voiceInfo),
+    el('label', {}, t('size'), size),
+    el('label', {}, t('rate'), rate),
+    el('button', { className: 'act primary', style: 'width:100%', textContent: t('test'),
+      onclick: () => speak(toItem(PHRASES[0].items[7])[state.out]) }),
+  ));
+  updVoices();
+  setTimeout(updVoices, 500); // голоси на Android підвантажуються із затримкою
+}
+
+// ---------- Старт ----------
+applyUI();
+renderSentence();
+renderTab();
+if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js');

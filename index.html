@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1f3a5f">
+<title>Комунікатор</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="bar">
+  <button id="langBadge" aria-label="Мови"></button>
+  <div id="sentence" aria-live="polite"></div>
+  <div id="barBtns">
+    <button id="btnSpeak" class="act primary"></button>
+    <button id="btnShow" class="act"></button>
+    <button id="btnBack" class="act" aria-label="⌫">⌫</button>
+    <button id="btnClear" class="act" aria-label="✕">✕</button>
+  </div>
+</header>
+
+<main id="main"></main>
+
+<nav id="tabs">
+  <button data-tab="phrases">💬<span data-ui="tPhrases"></span></button>
+  <button data-tab="words">🧩<span data-ui="tWords"></span></button>
+  <button data-tab="yesno">👍<span data-ui="tYesNo"></span></button>
+  <button data-tab="listen">👂<span data-ui="tListen"></span></button>
+  <button data-tab="settings">⚙️<span data-ui="tSettings"></span></button>
+</nav>
+
+<div id="overlay" hidden>
+  <div id="ovText"></div>
+  <div id="ovSub"></div>
+  <div id="ovBtns">
+    <button id="ovRotate" class="act"></button>
+    <button id="ovSpeak" class="act primary">🔊</button>
+    <button id="ovClose" class="act"></button>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
